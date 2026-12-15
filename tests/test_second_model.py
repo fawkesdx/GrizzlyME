@@ -86,7 +86,7 @@ def test_si_like_mk_vs_chinook_same_eigenpairs():
     assert exp.datacube() is True
     mk_c = np.copy(exp.Mk)
 
-    g = GrizzlyExperiment(tb, arpes_dict, device="cpu")
+    g = GrizzlyExperiment(tb, arpes_dict, device="cpu", depth_fix=False, kz_phase=False)  # stock-chinook parity
     assert g.datacube(
         skip_chinook_mk=True,
         use_grizzly_diagonalize=False,
@@ -105,7 +105,7 @@ def test_si_like_spectral_shared_mk():
     assert exp.datacube() is True
 
     # Grizzly uses same eigenpairs / peaks as chinook, then swaps Mk for shared compare
-    g = GrizzlyExperiment(tb, arpes_dict, device="cpu")
+    g = GrizzlyExperiment(tb, arpes_dict, device="cpu", depth_fix=False, kz_phase=False)  # stock-chinook parity
     assert g.datacube(
         skip_chinook_mk=True,
         use_grizzly_diagonalize=False,
@@ -129,7 +129,7 @@ def test_si_like_full_pipeline_grizzly_me_spectral():
     assert exp.datacube() is True
     I_c, Ig_c = exp.spectral()[:2]
 
-    g = GrizzlyExperiment(tb, arpes_dict, device="cpu")
+    g = GrizzlyExperiment(tb, arpes_dict, device="cpu", depth_fix=False, kz_phase=False)  # stock-chinook parity
     assert g.datacube(
         skip_chinook_mk=True,
         use_grizzly_diagonalize=False,

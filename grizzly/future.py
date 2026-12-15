@@ -1,16 +1,15 @@
-"""Features deferred to GrizzlyME v2."""
+"""Features not yet supported (spin-resolved detection / SARPES)."""
 
 from __future__ import annotations
 
 SPIN_DEFERRED_MSG = (
-    "Spin-resolved ARPES is not supported in GrizzlyME v1. "
-    "Use spin={'bool': False} or plain chinook for spin calculations. "
-    "Spin / SARPES support is planned for GrizzlyME v2."
+    "This helper requires a spinless model. Spinful (spin-doubled) models are supported by "
+    "GrizzlyExperiment / compute_all_Mk since GrizzlyME 0.3."
 )
 
 SARPES_DEFERRED_MSG = (
-    "SARPES and angle-resolved polarization rotation are not supported in "
-    "GrizzlyME v1. Planned for GrizzlyME v2."
+    "Spin-resolved detection (SARPES, ARPES_dict['spin']) is not supported by GrizzlyME "
+    "(planned for GrizzlyME v2). Use plain chinook for SARPES."
 )
 
 
@@ -34,6 +33,12 @@ def _spin_flag(obj) -> bool:
 
 
 def require_spinless(obj, *, feature: str = "this operation") -> None:
-    """Fail fast on spinful models until GrizzlyME v2."""
+    """Fail fast on spinful models (kept for callers that only handle spinless bases)."""
     if _spin_flag(obj):
         raise GrizzlyMEv2FeatureError(f"{feature}: {SPIN_DEFERRED_MSG}")
+
+
+def require_no_sarpes(exp, *, feature: str = "this operation") -> None:
+    """Fail fast when spin-resolved detection is requested (GrizzlyME v2)."""
+    if getattr(exp, "sarpes", None) is not None:
+        raise GrizzlyMEv2FeatureError(f"{feature}: {SARPES_DEFERRED_MSG}")

@@ -230,13 +230,11 @@ def test_compute_all_Mk_multiorbital():
     assert np.allclose(Mk_grizzly, Mk_chinook, atol=1e-6)
 
 
-def test_compute_all_Mk_spin_deferred_to_v2():
-    """Spin ME parity deferred — compute_all_Mk raises until GrizzlyME v2."""
-    from grizzly import GrizzlyMEv2FeatureError
-
+def test_compute_all_Mk_spinful_matches_chinook():
+    """Spin-doubled basis: one Mk row per final spin, parity with chinook serial_Mk."""
     exp = create_spin_polarized_experiment()
-    with pytest.raises(GrizzlyMEv2FeatureError, match="GrizzlyME v2"):
-        compute_all_Mk(exp, device="cpu")
+    assert exp.spin
+    np.testing.assert_allclose(compute_all_Mk(exp, device="cpu"), exp.Mk, atol=1e-10)
 
 
 if __name__ == '__main__':

@@ -1,6 +1,29 @@
 import torch
 import numpy as np
 import psutil
+
+HB2M = 3.80998  # hbar^2 / 2m_e in eV Angstrom^2
+
+
+def surface_prefactors(basis, mfp: float) -> np.ndarray:
+    """``sigma * exp(-|z - z_top| / 2 mfp)`` for every orbital: the topmost orbital is the surface.
+
+    Replaces chinook's ``orbital.depth`` weights, which differ between the two spin copies of a
+    spin-doubled basis (chinook 1.1.3: ``orbital.copy`` keeps ``slab_index``, so only the second
+    spin block gets ``depth = z``) and therefore break mirror / time-reversal symmetry.
+    """
+    z = np.array([o.pos[2] for o in basis], dtype=float)
+    return np.array([o.sigma for o in basis]) * np.exp(-np.abs(z - z.max()) / (2.0 * abs(mfp)))
+
+
+def kz_phase_factors(experiment, theta, energy, V0: float):
+    """Per-orbital ``exp(-i kz_in z_orb)`` (B, N_orbs): out-of-plane phase of the final state inside
+    the crystal (in-plane phases cancel by momentum conservation; chinook omits this one)."""
+    z = torch.as_tensor([o.pos[2] for o in experiment.basis], dtype=torch.float64, device=theta.device)
+    ekin = experiment.hv - experiment.W + energy
+    kpar2 = ekin / HB2M * torch.sin(theta) ** 2
+    kz_in = torch.sqrt(torch.clamp((ekin + V0) / HB2M - kpar2, min=0.0))
+    return torch.exp(-1j * kz_in.unsqueeze(1) * (z - z.max()).unsqueeze(0))
 from grizzly.utils import to_torch, get_device, to_numpy
 from grizzly.ylm_torch import batched_Y
 
@@ -118,7 +141,13 @@ def batched_matrix_elements(
     return Mk
 
 
-def compute_all_Mk(experiment, batch_size: int = 0, device: str = 'auto') -> np.ndarray:
+def compute_all_Mk(
+    experiment,
+    batch_size: int = 0,
+    device: str = 'auto',
+    kz_phase: bool = False,
+    V0: float = 10.0,
+) -> np.ndarray:
     """Compute photoemission matrix elements for all valid peaks (batched).
 
     Replaces chinook ``serial_Mk`` with batched PyTorch contractions.
@@ -132,6 +161,12 @@ def compute_all_Mk(experiment, batch_size: int = 0, device: str = 'auto') -> np.
         States per batch. ``0`` auto-tunes from available GPU/RAM (~70% budget).
     device : str
         ``auto``, ``cuda``, ``cpu``, or ``mps`` (float64 may fail on MPS).
+    kz_phase : bool
+        Multiply each orbital coefficient by ``exp(-i kz_in z)``; ``kz_in`` from the kinetic energy,
+        the emission angle and the inner potential ``V0`` (eV).
+
+    Spin-doubled bases (chinook ``spin_double``: first half spin down, second half up) give one
+    matrix-element row per final spin; the intensity is the sum over both rows.
 
     Returns
     -------
@@ -149,11 +184,8 @@ def compute_all_Mk(experiment, batch_size: int = 0, device: str = 'auto') -> np.
     N_peaks = experiment.Mk.shape[0]
     Mk_out = np.zeros((N_peaks, 2, 3), dtype=np.complex128)
     
-    spin = getattr(experiment, 'spin', False)
-    if spin:
-        from grizzly.future import require_spinless
-        require_spinless(experiment, feature="compute_all_Mk")
-    
+    spin = bool(getattr(experiment, 'spin', False))
+
     if batch_size <= 0:
         dev_obj = get_device(device)
         if dev_obj.type == 'cuda':
@@ -171,6 +203,9 @@ def compute_all_Mk(experiment, batch_size: int = 0, device: str = 'auto') -> np.
         chunk_indices = valid_indices[i : i + batch_size]
         
         Ev_batch, theta_batch, phi_batch, B_eval_batch = prepare_batch_inputs(chunk_indices, static_dict, experiment)
+        if kz_phase:
+            energy = static_dict['pks'][chunk_indices, 3]
+            Ev_batch = Ev_batch * kz_phase_factors(experiment, theta_batch, energy, V0)
         
         Ylm_batch = compute_ylm_batch(
             theta_batch, 

@@ -10,22 +10,45 @@ import chinook.ARPES_lib as arpes_lib
 
 import chinook.radint_lib as radint_lib
 
-from grizzly.engine import compute_all_Mk
-from grizzly.future import require_spinless
+from grizzly.engine import compute_all_Mk, surface_prefactors
+from grizzly.future import require_no_sarpes
 from grizzly.hamiltonian import solve_H
 from grizzly.radint_cache import DEFAULT_RADINT_CACHE, make_radint_cache_key
 from grizzly.utils import get_device, to_numpy
 
 
 class GrizzlyExperiment:
-    """Wrap chinook ``ARPES_lib.experiment``; route Mk through ``grizzly.engine``."""
+    """Wrap chinook ``ARPES_lib.experiment``; route Mk through ``grizzly.engine``.
 
-    def __init__(self, TB, ARPES_dict, device: str = "auto"):
+    Parameters
+    ----------
+    depth_fix : bool
+        Attenuate every orbital by ``exp(-|z - z_top| / 2 mfp)`` (same for both spins) instead of
+        chinook's ``orbital.depth`` (spin-dependent in spin-doubled bases, chinook 1.1.3).
+    kz_phase : bool
+        Include the out-of-plane final-state phase ``exp(-i kz_in z)`` per orbital.
+    V0 : float
+        Inner potential (eV) for ``kz_in``.
+
+    ``ARPES_dict["rad_type"] = "upf"`` with ``rad_args = {atom: "file.upf"}`` uses the screened-atom
+    final state of ``grizzly.final_state``. Set ``depth_fix=False, kz_phase=False`` for stock chinook.
+    """
+
+    def __init__(
+        self,
+        TB,
+        ARPES_dict,
+        device: str = "auto",
+        depth_fix: bool = True,
+        kz_phase: bool = True,
+        V0: float = 10.0,
+    ):
         self.TB = TB
         self.ARPES_dict = ARPES_dict
         self.device = get_device(device)
+        self.depth_fix, self.kz_phase, self.V0 = depth_fix, kz_phase, float(V0)
         self._exp = arpes_lib.experiment(TB, ARPES_dict)
-        require_spinless(self._exp, feature="GrizzlyExperiment")
+        require_no_sarpes(self._exp, feature="GrizzlyExperiment")
         # Process-wide by default so a new experiment with same TB/hv reuses radint.
         self._radint_cache = DEFAULT_RADINT_CACHE
 
@@ -61,13 +84,13 @@ class GrizzlyExperiment:
         Disable disk with ``GRIZZLY_RADINT_DISK=0``. First cube of a brand-new
         model still pays full chinook radint cost once.
         """
-        require_spinless(self._exp, feature="datacube")
         exp = self._exp
         tb = self.TB
         device_str = str(self.device)
 
         if ARPES_dict is not None:
             exp.update_pars(ARPES_dict, True)
+        require_no_sarpes(exp, feature="datacube")
 
         cache_key = make_radint_cache_key(exp)
         cached_radint = self._radint_cache.get(cache_key)
@@ -95,6 +118,10 @@ class GrizzlyExperiment:
                 return Bfuncs_c, pointers_c
 
             radint_lib.make_radint_pointer = _cached_make_radint
+        elif str(exp.rad_type).lower() == "upf":
+            from grizzly.final_state import make_radint_pointer_upf
+
+            radint_lib.make_radint_pointer = make_radint_pointer_upf
 
         try:
             if skip_chinook_mk:
@@ -127,9 +154,13 @@ class GrizzlyExperiment:
         return result
 
     def ensure_Mk(self, force: bool = False) -> np.ndarray:
-        require_spinless(self._exp, feature="ensure_Mk")
-        if force or not hasattr(self._exp, "Mk") or self._exp.Mk is None:
-            self._exp.Mk = compute_all_Mk(self._exp, device=str(self.device))
+        exp = self._exp
+        if force or not hasattr(exp, "Mk") or exp.Mk is None:
+            if self.depth_fix:
+                exp.prefactors = surface_prefactors(exp.basis, exp.mfp)
+            exp.Mk = compute_all_Mk(
+                exp, device=str(self.device), kz_phase=self.kz_phase, V0=self.V0
+            )
         return self._exp.Mk
 
     @property
@@ -154,10 +185,9 @@ class GrizzlyExperiment:
             gaussian_convolution_3d,
         )
 
-        require_spinless(self._exp, feature="spectral")
-
         if ARPES_dict is not None and hasattr(self._exp, "update_pars"):
             self._exp.update_pars(ARPES_dict)
+        require_no_sarpes(self._exp, feature="spectral")
 
         self.ensure_Mk()
 

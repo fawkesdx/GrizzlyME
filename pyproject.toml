@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "grizzlyme"
-version = "0.2.1"
-description = "GPU-accelerated ARPES matrix elements for chinook (PyTorch; spinless alpha)"
+version = "0.3.0"
+description = "GPU-accelerated ARPES matrix elements for chinook (PyTorch): spinful models, DFT/Wannier90 import, physical final states"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "GrizzlyME contributors" }]
-keywords = ["arpes", "chinook", "pytorch", "tight-binding", "spectroscopy"]
+keywords = ["arpes", "chinook", "pytorch", "tight-binding", "spectroscopy", "wannier90", "circular-dichroism"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
@@ -20,6 +20,7 @@ classifiers = [
 ]
 dependencies = [
     "numpy>=1.20",
+    "scipy>=1.8",
     "psutil>=5.8",
     "torch>=2.0",
     "chinook>=1.1.3",

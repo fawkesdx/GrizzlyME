@@ -60,4 +60,4 @@ Bump `version` in `pyproject.toml` for each release. PyPI does not allow replaci
 
 ## 0.1.4 expectations
 
-GPU spectral path: `build_raw_I_from_experiment(..., device=)` and `spectral_maps_from_experiment()` for CUDA/MPS spectral cubes. Document on the PyPI project page: **alpha**, spinless only, requires chinook + PyTorch.
+GPU spectral path: `build_raw_I_from_experiment(..., device=)` and `spectral_maps_from_experiment()` for CUDA/MPS spectral cubes. Document on the PyPI project page: **alpha**, no SARPES yet, requires chinook + PyTorch.

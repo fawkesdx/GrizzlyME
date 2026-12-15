@@ -175,6 +175,12 @@ def prepare_me_shell(
         )
 
     def _build_radint():
+        if str(exp.rad_type).lower() == "upf":
+            from .final_state import make_radint_pointer_upf
+
+            nonlocal source
+            source = "upf"
+            return make_radint_pointer_upf(_rad_dict(), exp.basis, dig_range)
         if mode == "chinook":
             return _build_chinook()
         if mode == "torch":

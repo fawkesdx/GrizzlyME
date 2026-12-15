@@ -2,8 +2,10 @@
 
 Faster matrix elements and spectral assembly for [chinook](https://github.com/rpday/chinook) ARPES simulations, implemented in PyTorch.
 
-!!! info "v0.2 alpha"
-    Supported today: **spinless** tight-binding models. Spin / SARPES are planned for a later release and raise a clear error if requested.
+!!! info "v0.3 alpha"
+    Spinless and spinful (SOC) tight-binding models, Wannier90 import and a physical final state for
+    circular dichroism: see [Physical matrix elements from DFT](physical_me.md). Spin-resolved detection
+    (SARPES) is planned for a later release and raises a clear error if requested.
 
 ## What it does
 

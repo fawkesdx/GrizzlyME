@@ -23,6 +23,7 @@ nav:
   - Home: index.md
   - Install: install.md
   - Usage: usage.md
+  - Physical matrix elements from DFT: physical_me.md
   - Scope & limits: limits.md
   - Name & branding: naming.md
   - Vision & roadmap: roadmap.md

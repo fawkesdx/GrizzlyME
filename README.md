@@ -6,7 +6,10 @@ Drop-in companion: keep your chinook TB + `ARPES_dict` workflow; GrizzlyME speed
 
 [Documentation](https://fawkesdx.github.io/GrizzlyME/) · [Source](https://github.com/fawkesdx/GrizzlyME) · [PyPI](https://pypi.org/project/grizzlyme/)
 
-> **v0.2.x alpha — spinless models only.** Spin / SARPES raise a clear error and are planned for a later release.
+> **v0.3 alpha.** Spinless and spinful (SOC) models. New: Wannier90 import, exact symmetrization,
+> hybrid-band substitution, and a physical final state from UPF pseudopotentials for circular dichroism —
+> see [Physical matrix elements from DFT](https://fawkesdx.github.io/GrizzlyME/physical_me/).
+> Spin-resolved detection (SARPES) is not supported yet.
 
 ## Install
 
@@ -36,6 +39,27 @@ I, Ig = exp.spectral()
 ```
 
 `I` is the raw intensity cube; `Ig` is resolution-broadened.
+
+From DFT, for any material (Wannier90 `seed.win` + `seed_hr.dat`, UPF pseudopotentials):
+
+```python
+from grizzly import w90_to_chinook, symmetrize, light_polarizations, polarization_maps
+
+basis_dict, ham_dict, info = w90_to_chinook("wannier/mat")
+ham_dict["list"] = symmetrize(info["hoppings"], info["labels"], [(-1, 1, 1)], spinful=info["spinful"])
+TB = build_lib.gen_TB(build_lib.gen_basis(basis_dict), ham_dict)
+
+ARPES_dict["rad_type"] = "upf"
+ARPES_dict["rad_args"] = {info["species"].index(el): f"pseudo/{el}.upf" for el in info["species"]}
+exp = GrizzlyExperiment(TB, ARPES_dict)          # depth_fix / kz_phase on by default
+exp.datacube()
+maps = polarization_maps(exp, light_polarizations(55.0, plane="yz"))
+cd = maps["CP"] - maps["CM"]
+```
+
+`depth_fix` and `kz_phase` correct two chinook omissions (spin-dependent depth attenuation in spin-doubled
+bases; the out-of-plane final-state phase). They change results only when orbitals sit at different z.
+Pass `depth_fix=False, kz_phase=False` for stock chinook behaviour.
 
 ## What is accelerated
 
@@ -105,9 +129,14 @@ Vs chinook `serial_Mk` on graphene spinless cubes (see docs for protocol):
 
 ## Scope & limits
 
-**Supported:** spinless TB; momentum (`X,Y,E`) and angle (`Tx,Ty,E`) cubes; CPU and CUDA.
+**Supported:** spinless and spinful (SOC) TB; momentum (`X,Y,E`) and angle (`Tx,Ty,E`) cubes; CPU and CUDA;
+`rad_type` `slater` / `hydrogenic` (torch) and `upf` (screened-atom final state); Wannier90 import
+(s/p/d projections on element sites, spinors, `use_ws_distance`); symmetrization over mirrors / C2 /
+inversion + time reversal; hybrid-band substitution.
 
-**Not in v0.2:** spin / SARPES; MPS float64; torch radial integrals for `grid` / `exec` / `fixed` `rad_type`; chinook’s interactive Tk map GUI (not required for `datacube` / `spectral`).
+**Not in v0.3:** SARPES (spin-resolved detection); multiple / single scattering off neighbours; Wannier90
+hybrid or `mr=`-subset projections; UPF v1 and US/PAW augmentation in `rad_type="upf"`; MPS float64; torch
+radial integrals for `grid` / `exec` / `fixed`; chinook’s interactive Tk map GUI.
 
 Details: [Scope & limits](https://fawkesdx.github.io/GrizzlyME/limits/).
 

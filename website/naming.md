@@ -16,6 +16,6 @@ That backronym matches the technical idea: batched (zone-by-zone / k-mesh) inner
 
 ## Relation to chinook
 
-[chinook](https://github.com/rpday/chinook) is the established CPU-oriented framework for ARPES matrix elements from tight-binding models. GrizzlyME is a **high-performance companion**: same scientific workflow for spinless models today, with the hot path (matrix elements, diagonalization, spectral assembly) rewritten in PyTorch for CPU and CUDA. Chinook remains the dependency for TB setup and radial-integral definitions.
+[chinook](https://github.com/rpday/chinook) is the established CPU-oriented framework for ARPES matrix elements from tight-binding models. GrizzlyME is a **high-performance companion**: same scientific workflow for spinless and spinful models, with the hot path (matrix elements, diagonalization, spectral assembly) rewritten in PyTorch for CPU and CUDA. Chinook remains the dependency for TB setup and radial-integral definitions.
 
 > chinook’s public docs do not narrate the origin of the name “chinook”; GrizzlyME documents its own naming here for transparency and community context.

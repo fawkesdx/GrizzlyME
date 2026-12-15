@@ -148,13 +148,13 @@ def test_datacube_grizzly_diagonalize_matches_chinook():
     np.testing.assert_allclose(g_pt.Mk, g_np.Mk, rtol=1e-6, atol=1e-10)
 
 
-def test_spinful_model_raises_v2_error():
-    """Spinful experiment is rejected until GrizzlyME v2."""
+def test_sarpes_raises_v2_error():
+    """Spin-resolved detection (SARPES) is rejected until GrizzlyME v2."""
     from grizzly import GrizzlyMEv2FeatureError
 
     tb, arpes_dict = build_graphene_tb_arpes()
     g = GrizzlyExperiment(tb, arpes_dict, device="cpu")
-    g._exp.spin = True
+    g._exp.sarpes = [1, np.array([0.0, 0.0, 1.0])]
     with pytest.raises(GrizzlyMEv2FeatureError, match="GrizzlyME v2"):
         g.datacube()
 
