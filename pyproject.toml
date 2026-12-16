@@ -30,7 +30,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0", "mkdocs>=1.5", "mkdocs-material>=9.0"]
-bench = ["matplotlib>=3.5"]
+bench = ["matplotlib>=3.10.9"]
 
 [project.urls]
 Homepage = "https://github.com/fawkesdx/GrizzlyME"
