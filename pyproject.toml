@@ -29,7 +29,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0", "mkdocs>=1.5", "mkdocs-material>=9.0"]
+dev = ["pytest>=7.0", "mkdocs>=1.6.1", "mkdocs-material>=9.0"]
 bench = ["matplotlib>=3.5"]
 
 [project.urls]
