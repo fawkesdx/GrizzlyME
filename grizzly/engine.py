@@ -147,6 +147,7 @@ def compute_all_Mk(
     device: str = 'auto',
     kz_phase: bool = False,
     V0: float = 10.0,
+    angular_fix: bool = False,
 ) -> np.ndarray:
     """Compute photoemission matrix elements for all valid peaks (batched).
 
@@ -164,6 +165,12 @@ def compute_all_Mk(
     kz_phase : bool
         Multiply each orbital coefficient by ``exp(-i kz_in z)``; ``kz_in`` from the kinetic energy,
         the emission angle and the inner potential ``V0`` (eV).
+    angular_fix : bool
+        Correct two convention slips of chinook 1.1.3's angular factor: its Gaunt coefficients
+        (sympy ``gaunt(l,1,l',m,u,-m')``) miss ``(-1)^m'``, i.e. ``Y_l'm'`` is effectively taken at
+        ``phi + pi``, and its ``Mk`` columns (``dm = -1, 0, 1``) are paired with ``pol_2_sph`` in the
+        order ``Y_11, Y_10, Y_1-1``, i.e. ``eps`` is mirrored ``x -> -x``. With the fix ``Mk`` equals
+        ``<k| eps.r |phi>`` of a plane-wave final state (checked against a direct 3D integral).
 
     Spin-doubled bases (chinook ``spin_double``: first half spin down, second half up) give one
     matrix-element row per final spin; the intensity is the sum over both rows.
@@ -209,7 +216,7 @@ def compute_all_Mk(
         
         Ylm_batch = compute_ylm_batch(
             theta_batch, 
-            phi_batch, 
+            phi_batch + np.pi if angular_fix else phi_batch, 
             static_dict['Largs'], 
             static_dict['Margs']
         )
@@ -226,6 +233,8 @@ def compute_all_Mk(
             spin=spin
         )
         
+        if angular_fix:
+            Mk_batch = Mk_batch.flip(-1)  # columns dm = +1, 0, -1 so that Mk @ pol_2_sph(eps) pairs Y_1u with eps_u
         Mk_out[to_numpy(chunk_indices)] = to_numpy(Mk_batch)
         
     return Mk_out

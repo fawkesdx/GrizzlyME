@@ -6,7 +6,7 @@
 |---------|--------|
 | Spinless TB | `spin={'bool': False}` |
 | Spinful TB (SOC) | chinook spin-doubled basis; intensity summed over final spin |
-| Depth fix / out-of-plane phase | `depth_fix`, `kz_phase`, `V0` (on by default) |
+| Depth fix / out-of-plane phase / angular fix | `depth_fix`, `kz_phase`, `V0`, `angular_fix` (on by default) |
 | Physical final state | `rad_type='upf'` (UPF v2, norm-conserving) |
 | Wannier90 import | s/p/d on element sites, spinors, `use_ws_distance` |
 | Symmetrization | mirrors / C2 / inversion + time reversal |

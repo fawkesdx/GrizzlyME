@@ -84,7 +84,7 @@ ARPES = {"cube": {"X": [-1.0, 1.0, 201], "Y": [0, 0, 1], "kz": 0.0, "E": [-2.0, 
          "SE": ["constant", 0.03], "resolution": {"E": 0.03, "k": 0.01},
          "rad_type": "upf", "rad_args": rad_args}
 
-exp = GrizzlyExperiment(TB, ARPES, device="auto", V0=10.0)   # depth_fix=True, kz_phase=True by default
+exp = GrizzlyExperiment(TB, ARPES, device="auto", V0=10.0)   # depth_fix, kz_phase, angular_fix on by default
 exp.datacube()
 maps = polarization_maps(exp, light_polarizations(50.0, plane="yz", side=1))
 cd = maps["CP"] - maps["CM"]
@@ -97,6 +97,7 @@ cd = maps["CP"] - maps["CM"]
 | spinful models | supported | `M_s = Σ_{orbitals of spin s} …`, intensity `Σ_s |M_s·ε|²` |
 | `depth_fix` | `True` | every orbital weighted by `exp(−|z|/2λ)`, same for both spins |
 | `kz_phase` | `True` | per-orbital out-of-plane phase `exp(−i k_z,in z)` |
+| `angular_fix` | `True` | correct angular factor (below) |
 | `V0` | `10.0` eV | inner potential: `k_z,in = sqrt((E_kin + V0)/(ħ²/2m) − k_∥²)` |
 | `rad_type="upf"` | opt-in | screened-atom continuum final state (below) |
 
@@ -108,6 +109,15 @@ LH(−k), and CD picks up an unphysical even part). GrizzlyME uses the same dept
 **Out-of-plane phase.** In the orbital-position gauge the in-plane phases cancel by momentum conservation,
 but the z phase `exp(−i k_z z_orb)` does not; chinook omits it. It matters for multi-layer bases.
 
+**Angular fix (chinook 1.1.3 defect).** chinook takes its dipole Gaunt coefficients from
+`sympy.physics.wigner.gaunt(l, 1, l', m, u, −m')`, i.e. with `Y_l',−m'` instead of `Y*_l'm'`, which drops a
+factor `(−1)^m'`; that is the same as evaluating the final-state harmonic at `φ + π`. Its `Mk` columns are
+ordered `Δm = −1, 0, +1` but `pol_2_sph` returns `Y_11, Y_10, Y_1−1`, which mirrors the light `x → −x`.
+Together chinook computes `M(k_x, k_y; ε_x, ε_y, ε_z)` as the correct `M(−k_x, −k_y; −ε_x, ε_y, ε_z)` with the
+same initial-state coefficients. This changes linear dichroism and can flip CD. GrizzlyME evaluates at
+`φ + π` and reverses the columns; the result equals `⟨k|ε·r|φ⟩` for a plane-wave final state exactly
+(`tests/test_angular_convention.py`, which uses the addition theorem and no Ylm/Gaunt convention).
+
 **`rad_type="upf"`.** For each species and outgoing channel `l' = l ± 1`:
 
 * initial radial function: the pseudo-atomic wavefunction `χ_l(r)` of the UPF file (`PP_CHI`; label with
@@ -115,9 +125,10 @@ but the z phase `exp(−i k_z z_orb)` does not; chinook omits it. It matters for
 * final radial function: regular continuum solution `u_l'(r)` at `E_kin` in the screened neutral atom
   `V = V_loc + V_H[ρ_val] + V_xc^LDA[ρ_val + ρ_core]` plus the nonlocal projectors of `l'` (j-averaged),
   matched to free waves outside the atom → phase shift `δ_l'` and amplitude together;
-* `B_l'(E) = (−i)^l' ∫ r² [u_l'(r)/(kr)] χ_l(r) dr · e^{−iδ_l'}`. This replaces chinook's
-  `(−i)^l' ∫ r³ j_l'(kr) R(r) dr` and reduces to it for `V = 0`. The `e^{−iδ}` is the time-reversed
-  scattering state in chinook's matrix-element convention; `e^{+iδ}` gives the wrong CD sign;
+* `B_l'(E) = (−i)^l' ∫ r² [u_l'(r)/(kr)] χ_l(r) dr · e^{+iδ_l'}`. This replaces chinook's
+  `(−i)^l' ∫ r³ j_l'(kr) R(r) dr` and reduces to it for `V = 0`. The `e^{+iδ}` comes from the bra of the
+  time-reversed scattering state, `4π Σ (−i)^l' e^{iδ_l'} R_l' Y_l'm'(k̂) Y*_l'm'(r̂)`; it assumes
+  `angular_fix=True` (the default);
 * `B(E)` is tabulated every 0.25 eV over the energy window and spline-interpolated, then cached like the
   other radial types.
 

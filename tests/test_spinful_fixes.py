@@ -52,7 +52,7 @@ def arpes_dict(pol):
 
 
 def reference_Mk(exp, V0):
-    """numpy port of the corrected chinook M_compute (same depth for both spins + kz phase)."""
+    """numpy port of the corrected chinook M_compute (same depth for both spins, kz phase, angular fix)."""
     z = np.array([o.pos[2] for o in exp.basis])
     z = z - z.max()
     pref0 = np.array([o.sigma for o in exp.basis]) * np.exp(-np.abs(z) / (2 * exp.mfp))
@@ -61,15 +61,15 @@ def reference_Mk(exp, V0):
     out = np.zeros_like(exp.Mk)
     for i in np.where(exp.th >= 0)[0]:
         ik, ib, E, th = int(exp.pks[i, 0] // ns), int(exp.pks[i, 0] % ns), exp.pks[i, 3], exp.th[i]
-        Y = Yvect(exp.Largs, exp.Margs, th, exp.ph[ik])[exp.orbital_pointers]
+        Y = Yvect(exp.Largs, exp.Margs, th, exp.ph[ik] + np.pi)[exp.orbital_pointers]
         B = np.array([[b[0](E), b[1](E)] for b in exp.Bfuncs])
         ekin = exp.hv - exp.W + E
         kz = np.sqrt(max((ekin + V0) / HB2M - ekin / HB2M * np.sin(th) ** 2, 0.0))
         c = exp.Ev[ik, :, ib] * pref0 * np.exp(-1j * kz * z)
         pref = c[:, None] * B[exp.radint_pointers]
         G = np.einsum("ij,ijkl->ikl", exp.proj_arr, Y * exp.Gbasis)
-        out[i, 0] = np.einsum("ij,ijk->k", pref[:h], G[:h])
-        out[i, 1] = np.einsum("ij,ijk->k", pref[h:], G[h:])
+        out[i, 0] = np.einsum("ij,ijk->k", pref[:h], G[:h])[::-1]
+        out[i, 1] = np.einsum("ij,ijk->k", pref[h:], G[h:])[::-1]
     return out
 
 
@@ -89,7 +89,7 @@ def test_spinful_matches_stock_chinook(tb):
     with contextlib.redirect_stdout(io.StringIO()):
         ref = arpes_lib.experiment(tb, arpes_dict(light_polarizations(50.0)["LH"]))
         ref.datacube()
-    g = _grizzly(tb, depth_fix=False, kz_phase=False)
+    g = _grizzly(tb, depth_fix=False, kz_phase=False, angular_fix=False)
     assert g._exp.spin and np.abs(ref.Mk).max() > 0
     np.testing.assert_allclose(g.Mk, ref.Mk, rtol=0, atol=1e-10 * np.abs(ref.Mk).max())
 
@@ -122,7 +122,7 @@ def test_mirror_symmetry_with_fixes(tb):
 
 def test_chinook_depth_breaks_mirror(tb):
     """chinook 1.1.3 attenuates the two spin copies differently: the mirror relation fails without the fix."""
-    m = _maps(_grizzly(tb, depth_fix=False, kz_phase=False))
+    m = _maps(_grizzly(tb, depth_fix=False, kz_phase=False, angular_fix=False))
     assert mirror_parts(m["LH"], axis=1)[1] > 1e-4
 
 

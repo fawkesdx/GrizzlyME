@@ -29,9 +29,12 @@ class GrizzlyExperiment:
         Include the out-of-plane final-state phase ``exp(-i kz_in z)`` per orbital.
     V0 : float
         Inner potential (eV) for ``kz_in``.
+    angular_fix : bool
+        Correct chinook 1.1.3's angular factor (emission direction effectively rotated by pi about z
+        and light mirrored x -> -x; see ``grizzly.engine.compute_all_Mk``).
 
     ``ARPES_dict["rad_type"] = "upf"`` with ``rad_args = {atom: "file.upf"}`` uses the screened-atom
-    final state of ``grizzly.final_state``. Set ``depth_fix=False, kz_phase=False`` for stock chinook.
+    final state of ``grizzly.final_state``. Set ``depth_fix=False, kz_phase=False, angular_fix=False`` for stock chinook.
     """
 
     def __init__(
@@ -42,11 +45,12 @@ class GrizzlyExperiment:
         depth_fix: bool = True,
         kz_phase: bool = True,
         V0: float = 10.0,
+        angular_fix: bool = True,
     ):
         self.TB = TB
         self.ARPES_dict = ARPES_dict
         self.device = get_device(device)
-        self.depth_fix, self.kz_phase, self.V0 = depth_fix, kz_phase, float(V0)
+        self.depth_fix, self.kz_phase, self.V0, self.angular_fix = depth_fix, kz_phase, float(V0), angular_fix
         self._exp = arpes_lib.experiment(TB, ARPES_dict)
         require_no_sarpes(self._exp, feature="GrizzlyExperiment")
         # Process-wide by default so a new experiment with same TB/hv reuses radint.
@@ -159,7 +163,8 @@ class GrizzlyExperiment:
             if self.depth_fix:
                 exp.prefactors = surface_prefactors(exp.basis, exp.mfp)
             exp.Mk = compute_all_Mk(
-                exp, device=str(self.device), kz_phase=self.kz_phase, V0=self.V0
+                exp, device=str(self.device), kz_phase=self.kz_phase, V0=self.V0,
+                angular_fix=self.angular_fix,
             )
         return self._exp.Mk
 

@@ -123,7 +123,7 @@ def test_datacube_mk_matches_chinook_serial():
     g_chinook = GrizzlyExperiment(tb, arpes_dict, device="cpu")
     g_chinook.datacube(skip_chinook_mk=False)
 
-    g_grizzly = GrizzlyExperiment(tb, arpes_dict, device="cpu")
+    g_grizzly = GrizzlyExperiment(tb, arpes_dict, device="cpu", angular_fix=False)  # stock-chinook parity
     g_grizzly.datacube(skip_chinook_mk=True)
 
     np.testing.assert_allclose(

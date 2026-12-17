@@ -51,15 +51,17 @@ TB = build_lib.gen_TB(build_lib.gen_basis(basis_dict), ham_dict)
 
 ARPES_dict["rad_type"] = "upf"
 ARPES_dict["rad_args"] = {info["species"].index(el): f"pseudo/{el}.upf" for el in info["species"]}
-exp = GrizzlyExperiment(TB, ARPES_dict)          # depth_fix / kz_phase on by default
+exp = GrizzlyExperiment(TB, ARPES_dict)          # depth_fix / kz_phase / angular_fix on by default
 exp.datacube()
 maps = polarization_maps(exp, light_polarizations(55.0, plane="yz"))
 cd = maps["CP"] - maps["CM"]
 ```
 
-`depth_fix` and `kz_phase` correct two chinook omissions (spin-dependent depth attenuation in spin-doubled
-bases; the out-of-plane final-state phase). They change results only when orbitals sit at different z.
-Pass `depth_fix=False, kz_phase=False` for stock chinook behaviour.
+`depth_fix`, `kz_phase` and `angular_fix` correct three chinook 1.1.3 issues: spin-dependent depth attenuation in
+spin-doubled bases; the missing out-of-plane final-state phase; and the angular factor, which chinook evaluates
+with the emission direction rotated by π about z and the light mirrored x → −x. `angular_fix` changes the result
+of any model whose orbitals are not symmetric under that operation; the other two matter only when orbitals sit
+at different z. Pass `depth_fix=False, kz_phase=False, angular_fix=False` for stock chinook behaviour.
 
 ## What is accelerated
 

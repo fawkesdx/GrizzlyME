@@ -9,10 +9,10 @@ matched to free waves outside the atom, u -> sin(kr - l'pi/2 + delta_l').  The i
 the pseudo-atomic wavefunction chi_l(r) = r R_l(r) of the same file.  The radial factor that replaces
 chinook's free-electron ``B`` is
 
-    B_l'(E) = (-i)^l' * Int r^2 [u_l'(r) / (k r)] chi_l(r) dr * exp(-i delta_l')
+    B_l'(E) = (-i)^l' * Int r^2 [u_l'(r) / (k r)] chi_l(r) dr * exp(+i delta_l')
 
-(chinook's own ``(-i)^l'`` convention; the time-reversed scattering state contributes ``exp(-i delta)``
-in chinook's matrix-element convention).  With ``V = 0`` it reduces to chinook's ``j_l'(kr)`` integral.
+(the bra of the time-reversed scattering state, 4 pi sum (-i)^l' exp(i delta_l') R_l' Y_l'm'(k) Y*_l'm'(r);
+this assumes ``angular_fix=True``, the default).  With ``V = 0`` it reduces to chinook's ``j_l'(kr)`` integral.
 No adjustable parameter.  Units: Rydberg atomic units internally, Angstrom for ``B`` (as chinook).
 """
 
@@ -197,7 +197,7 @@ class AtomContinuum:
         k = np.sqrt(ekin_eV / RY)
         r = self.r[1:]
         val = trapezoid(r**2 * u[1:] / (k * r) * self.pick_chi(l, n)[1:], r)
-        return (-1j) ** lp * val * BOHR**2.5 * np.exp(-1j * d)
+        return (-1j) ** lp * val * BOHR**2.5 * np.exp(1j * d)
 
 
 @lru_cache(maxsize=None)
